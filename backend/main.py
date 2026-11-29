@@ -1,4 +1,5 @@
 import asyncio
+import os
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
@@ -22,14 +23,23 @@ app = FastAPI(
 )
 
 # Allow the React frontend to communicate with FastAPI.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+# Origins can be configured via FRONTEND_ORIGINS env var (comma‑separated).
+default_origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:5174",
     "http://127.0.0.1:5174",
-],
+]
+frontend_origins = os.getenv("FRONTEND_ORIGINS")
+if frontend_origins:
+    allow_origins = [origin.strip() for origin in frontend_origins.split(",") if origin.strip()]
+else:
+    allow_origins = default_origins
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allow_origins,
+
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
